@@ -1006,7 +1006,8 @@ async fn handle(data: Data, stream: &mut Connection) {
                     {
                         Some(hbb_common::password_security::hide_cm().to_string())
                     } else {
-                        None
+                        // An answer, so the asker can tell "show it" from "no answer yet".
+                        Some("false".to_owned())
                     };
                 } else if name == "voice-call-input" {
                     value = crate::audio_service::get_voice_call_input_device();

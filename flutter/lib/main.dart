@@ -289,7 +289,13 @@ void runConnectionManagerScreen() async {
     const DesktopServerPage(),
     MyTheme.currentThemeMode(),
   );
-  final hide = await bind.cmGetConfig(name: "hide_cm") == 'true';
+  // VideoVault: on a busy PC the main process can be too slow to answer (empty), and the window then
+  // showed although it should not. Ask again; it stays unseen meanwhile, as nothing has shown it yet.
+  var answer = '';
+  for (var i = 0; i < 10 && answer.isEmpty; i++) {
+    answer = await bind.cmGetConfig(name: "hide_cm");
+  }
+  final hide = answer == 'true';
   gFFI.serverModel.hideCm = hide;
   if (hide) {
     await hideCmWindow(isStartup: true);
@@ -334,10 +340,11 @@ hideCmWindow({bool isStartup = false}) async {
   if (isStartup) {
     WindowOptions windowOptions = getHiddenTitleBarWindowOptions(
         size: kConnectionManagerWindowSizeClosedChat);
-    windowManager.setOpacity(0);
+    // Out of the taskbar first and never minimized: minimizing made a taskbar button flash up.
+    await windowManager.setSkipTaskbar(true);
+    await windowManager.setOpacity(0);
     await windowManager.waitUntilReadyToShow(windowOptions, null);
     bind.mainHideDock();
-    await windowManager.minimize();
     await windowManager.hide();
     _isCmReadyToShow = true;
   } else if (_isCmReadyToShow) {
